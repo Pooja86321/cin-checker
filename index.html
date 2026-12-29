@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CIN &amp; LLPIN Format Checker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">CL</div>
+        <div>
+          <h1 class="brand-title">CIN &amp; LLPIN Format Checker</h1>
+          <p class="brand-subtitle">
+            Decode Indian company and LLP identification numbers in bulk. Format check only — runs locally in your browser.
+          </p>
+        </div>
+      </div>
+      <div class="header-badge" title="No data leaves your browser">
+        <span class="dot" aria-hidden="true"></span>
+        Client-side &middot; No sign-in
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Input Panel -->
+    <section class="card input-card" aria-labelledby="input-heading">
+      <div class="input-header">
+        <label id="input-heading" for="id-input" class="section-label">
+          Paste CINs or LLPINs (one per line)
+        </label>
+        <div class="input-meta" id="line-counter">0 lines</div>
+      </div>
+
+      <textarea
+        id="id-input"
+        class="id-textarea"
+        rows="7"
+        spellcheck="false"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="characters"
+        placeholder="L17110MH1973PLC019786&#10;U74999DL2020OPC375025&#10;AAA-1234"
+        aria-describedby="input-disclaimer"
+      ></textarea>
+
+      <div class="actions-bar">
+        <div class="actions-primary">
+          <button type="button" id="check-btn" class="btn btn-primary">
+            Check numbers
+          </button>
+          <button type="button" id="example-btn" class="btn btn-secondary">
+            Try an example
+          </button>
+          <button type="button" id="clear-btn" class="btn btn-ghost">
+            Clear
+          </button>
+        </div>
+        <p id="input-disclaimer" class="disclaimer-inline">
+          Checks structure and decoded codes only — does <strong>not</strong> confirm whether a company exists, is active, or is currently listed on MCA.
+        </p>
+      </div>
+
+      <p id="input-feedback" class="input-feedback" role="alert" hidden></p>
+    </section>
+
+    <!-- Visual Anatomy Guide (shown on empty state; keeps page clear with no instructions) -->
+    <section id="empty-state" class="card empty-card" aria-label="What this tool decodes">
+      <h2 class="empty-title">Paste a list above to inspect every number</h2>
+      <p class="empty-text">
+        Supports domestic 21-character CINs and LLPINs (<code>AAA-1234</code>). Handles up to 5,000+ lines at once.
+      </p>
+
+      <div class="anatomy" aria-label="Example CIN structure">
+        <div class="anatomy-part">
+          <span class="anatomy-code seg-list">L</span>
+          <span class="anatomy-label">Listing<br><small>L / U</small></span>
+        </div>
+        <div class="anatomy-part">
+          <span class="anatomy-code seg-nic">17110</span>
+          <span class="anatomy-label">Industry<br><small>5 digits</small></span>
+        </div>
+        <div class="anatomy-part">
+          <span class="anatomy-code seg-state">MH</span>
+          <span class="anatomy-label">State / ROC<br><small>2 letters</small></span>
+        </div>
+        <div class="anatomy-part">
+          <span class="anatomy-code seg-year">1973</span>
+          <span class="anatomy-label">Year<br><small>4 digits</small></span>
+        </div>
+        <div class="anatomy-part">
+          <span class="anatomy-code seg-type">PLC</span>
+          <span class="anatomy-label">Type<br><small>3 letters</small></span>
+        </div>
+        <div class="anatomy-part">
+          <span class="anatomy-code seg-reg">019786</span>
+          <span class="anatomy-label">ROC No.<br><small>6 digits</small></span>
+        </div>
+      </div>
+
+      <div class="empty-llp">
+        LLPIN format: <code>AAA-1234</code> &mdash; sequential ID only (does not encode listing, state, year, or type).
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results-section" class="results-section" hidden aria-live="polite">
+      <!-- Summary Counts -->
+      <div class="summary-grid" role="region" aria-label="Summary counts">
+        <div class="stat-card">
+          <span class="stat-label">Total checked</span>
+          <span class="stat-value" id="stat-total">0</span>
+          <span class="stat-sub" id="stat-sub-mix">0 companies &middot; 0 LLPs</span>
+        </div>
+        <div class="stat-card stat-valid">
+          <span class="stat-label">Valid</span>
+          <span class="stat-value" id="stat-valid">0</span>
+          <span class="stat-sub">Format &amp; codes OK</span>
+        </div>
+        <div class="stat-card stat-warning">
+          <span class="stat-label">Valid with warning</span>
+          <span class="stat-value" id="stat-warning">0</span>
+          <span class="stat-sub">Unusual or unconfirmed code</span>
+        </div>
+        <div class="stat-card stat-invalid">
+          <span class="stat-label">Invalid</span>
+          <span class="stat-value" id="stat-invalid">0</span>
+          <span class="stat-sub" id="stat-sub-invalid">0 unsupported foreign IDs</span>
+        </div>
+      </div>
+
+      <!-- Toolbar: Filters + CSV Export -->
+      <div class="card results-card">
+        <div class="toolbar">
+          <div class="filter-group" role="tablist" aria-label="Filter results">
+            <button type="button" class="filter-btn is-active" data-filter="all" role="tab" aria-selected="true">
+              All <span class="filter-count" id="count-all">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="valid" role="tab" aria-selected="false">
+              Valid <span class="filter-count" id="count-valid">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="warning" role="tab" aria-selected="false">
+              Warnings <span class="filter-count" id="count-warning">0</span>
+            </button>
+            <button type="button" class="filter-btn" data-filter="invalid" role="tab" aria-selected="false">
+              Invalid only <span class="filter-count" id="count-invalid">0</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <span class="toolbar-note" id="duplicate-note" hidden></span>
+            <button type="button" id="csv-btn" class="btn btn-secondary btn-sm">
+              Download CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Blank / Duplicate meta note -->
+        <p id="batch-meta" class="batch-meta" hidden></p>
+
+        <!-- Empty filter state -->
+        <div id="filter-empty" class="filter-empty" hidden>
+          <p id="filter-empty-text">No rows match this filter.</p>
+          <button type="button" id="reset-filter-btn" class="btn btn-secondary btn-sm">
+            Show all rows
+          </button>
+        </div>
+
+        <!-- Desktop Table View -->
+        <div id="table-wrap" class="table-wrap">
+          <table class="results-table">
+            <thead>
+              <tr>
+                <th class="col-line">#</th>
+                <th class="col-id">Number</th>
+                <th class="col-status">Result</th>
+                <th class="col-entity">Entity</th>
+                <th class="col-listed">Listing</th>
+                <th class="col-state">State / ROC</th>
+                <th class="col-year">Year</th>
+                <th class="col-type">Company type</th>
+                <th class="col-details">Details &amp; reasons</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Card View (shown at narrow screens / 360px) -->
+        <div id="cards-list" class="cards-list" aria-label="Results list"></div>
+
+        <!-- Pagination Bar (for very long lists like 5,000 lines) -->
+        <div id="pagination-bar" class="pagination-bar" hidden>
+          <span id="pagination-info" class="pagination-info"></span>
+          <div class="pagination-actions">
+            <button type="button" id="show-more-btn" class="btn btn-secondary btn-sm">
+              Show next 100
+            </button>
+            <button type="button" id="show-all-btn" class="btn btn-ghost btn-sm">
+              Show all
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Important:</strong> Structural format and lookup check only. A &ldquo;Valid&rdquo; result does <strong>not</strong> mean a company or LLP exists, is active, or has the same listing status today. Always confirm official records on <code>mca.gov.in</code>.
+      </p>
+      <p class="footer-note">
+        Domestic CINs and LLPINs only &middot; Foreign IDs (FCRN / FLLPIN) are not supported.
+      </p>
+    </div>
+  </footer>
+
+  <!-- Plain script tags in order so index.html opens cleanly by double-click -->
+  <script src="data.js"></script>
+  <script src="parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
